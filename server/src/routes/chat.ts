@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { ai } from '../services/gemini.js';
-import { retrieve } from '../services/rag.js';
-import { redis } from '../services/redis.js';
-import { config } from '../config.js';
-import { getMcp, geminiToolDeclarations } from '../mcp/mcp-client.js';
+import { ai } from '../services/gemini.ts';
+import { retrieve } from '../services/rag.ts';
+import { redis } from '../services/redis.ts';
+import { config } from '../config.ts';
+import { getMcp, geminiToolDeclarations } from '../mcp/mcp-client.ts';
 
 export const chatRouter = Router();
 const body = z.object({ question: z.string().min(1).max(2000) });

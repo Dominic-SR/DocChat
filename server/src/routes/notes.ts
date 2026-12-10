@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { pool } from '../db/client.js';
+import { pool } from '../db/client.ts';
 
 export const notesRouter = Router();
 

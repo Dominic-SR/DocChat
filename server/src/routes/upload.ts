@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { pool } from '../db/client.js';
-import { ingestQueue } from '../queue/inqest.js';
+import { pool } from '../db/client.ts';
+import { ingestQueue } from '../queue/inqest.ts';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 export const uploadRouter = Router();

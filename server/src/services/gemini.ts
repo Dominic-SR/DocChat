@@ -1,7 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import crypto from 'node:crypto';
-import { config } from '../config.js';
-import { redis } from './redis.js';
+import { config } from '../config.ts';
+import { redis } from './redis.ts';
 
 export const ai = new GoogleGenAI({ apiKey: config.geminiKey });
 

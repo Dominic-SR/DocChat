@@ -1,10 +1,10 @@
 import express from 'express';
 import cors from 'cors';
-import { config } from './config.js';
-import { uploadRouter } from './routes/upload.js';
-import { chatRouter } from './routes/chat.js';
-import { notesRouter } from './routes/notes.js';
-import './queue/inqest.js'; // starts the worker in the same process
+import { config } from './config.ts';
+import { uploadRouter } from './routes/upload.ts';
+import { chatRouter } from './routes/chat.ts';
+import { notesRouter } from './routes/notes.ts';
+import './queue/inqest.ts'; // starts the worker in the same process
 
 const app = express();
 app.use(cors({ origin: config.clientOrigin }));

@@ -1,10 +1,10 @@
 // import { Queue, Worker } from 'bullmq';
 // // @ts-expect-error no types for the direct import
-// import pdf from 'pdf-parse/lib/pdf-parse.js';
-// import { config } from '../config.js';
-// import { pool } from '../db/client.js';
-// import { chunkText } from '../services/chunk.js';
-// import { embed } from '../services/gemini.js';
+// import pdf from 'pdf-parse/lib/pdf-parse.ts';
+// import { config } from '../config.ts';
+// import { pool } from '../db/client.ts';
+// import { chunkText } from '../services/chunk.ts';
+// import { embed } from '../services/gemini.ts';
 
 // const u = new URL(config.redisUrl);
 // const connection = { host: u.hostname, port: Number(u.port || 6379) };
@@ -31,10 +31,10 @@
 import { Queue, Worker } from 'bullmq';
 // @ts-expect-error no types for the direct import
 import pdf from 'pdf-parse/lib/pdf-parse.js';
-import { config } from '../config.js';
-import { pool } from '../db/client.js';
-import { chunkText } from '../services/chunk.js';
-import { embed } from '../services/gemini.js';
+import { config } from '../config.ts';
+import { pool } from '../db/client.ts';
+import { chunkText } from '../services/chunk.ts';
+import { embed } from '../services/gemini.ts';
 
 const u = new URL(config.redisUrl);
 const connection = { host: u.hostname, port: Number(u.port || 6379) };

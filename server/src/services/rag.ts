@@ -1,5 +1,5 @@
-import { pool } from '../db/client.js';
-import { embed } from './gemini.js';
+import { pool } from '../db/client.ts';
+import { embed } from './gemini.ts';
 
 export type Source = { id: number; documentName: string; content: string };
 
