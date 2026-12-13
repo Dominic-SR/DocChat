@@ -1,122 +1,156 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
 
-function App() {
-  const [count, setCount] = useState(0)
+const API = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
+
+type Source = { id: number; documentName: string; content: string };
+type Msg = { role: 'user' | 'assistant'; text: string; sources?: Source[]; tools?: string[] };
+
+export default function App() {
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [input, setInput] = useState('');
+  const [docs, setDocs] = useState<any[]>([]);
+  const [notes, setNotes] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = async () => {
+    setDocs(await (await fetch(API + '/upload')).json());
+    setNotes(await (await fetch(API + '/notes')).json());
+  };
+  useEffect(() => { refresh(); const t = setInterval(refresh, 4000); return () => clearInterval(t); }, []);
+
+  async function upload(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    await fetch(API + '/upload', { method: 'POST', body: form });
+    refresh();
+  }
+
+  async function ask() {
+    if (!input.trim() || busy) return;
+    const question = input;
+    setInput('');
+    setBusy(true);
+    setMessages((m) => [...m, { role: 'user', text: question }, { role: 'assistant', text: '', tools: [] }]);
+
+    const update = (fn: (a: Msg) => Msg) =>
+      setMessages((m) => [...m.slice(0, -1), fn(m[m.length - 1])]);
+
+    const res = await fetch(API + '/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question }),
+    });
+    if (!res.body) { setBusy(false); return; }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === 'sources') update((a) => ({ ...a, sources: ev.data }));
+        if (ev.type === 'token') update((a) => ({ ...a, text: a.text + ev.data }));
+        if (ev.type === 'tool') update((a) => ({ ...a, tools: [...(a.tools ?? []), 'Calling ' + ev.data.name] }));
+        if (ev.type === 'tool_result') update((a) => ({ ...a, tools: [...(a.tools ?? []), 'Result: ' + ev.data.result] }));
+        if (ev.type === 'error') update((a) => ({ ...a, text: a.text + ' [error: ' + ev.data + ']' }));
+      }
+    }
+    setBusy(false);
+    refresh();
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="h-screen w-screen block m-0 relative">
 
-      <div className="ticks"></div>
+     
+      <main className="flex h-screen w-screen">
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <aside className="w-[300px] h-screen p-4 border-r border-gray-300">
+        <h2 className="title text-2xl font-bold">Document Chat</h2>
+          <ul className="list-disc pl-2 pt-3">{docs.map((d) => <li className="ml-2 pr-2 py-2 wrap-break-word" key={d.id}>{d.name} ({d.status})</li>)}</ul>
+      </aside>
+
+      <div className="flex-1 relative">
+        <div className="flex justify-between p-8">
+          
+          <div className="w-[50%]"> 
+            <h3 className='text-2xl font-bold title'>Chat</h3>
+            {messages.map((m, i) => (
+              <div key={i} className="p-4 my-2 rounded-lg border border-gray-300" >
+                <b>{m.role === 'user' ? 'You' : 'DocChat'}:</b> <span style={{ whiteSpace: 'pre-wrap' }}>{m.text}</span>
+                {m.tools?.map((t, j) => <div key={j} style={{ fontSize: 12, color: '#666' }}>Tool: {t}</div>)}
+                {m.sources && m.sources.length > 0 && (
+                  <details><summary>Sources</summary>
+                    {m.sources.map((s, j) => (
+                      <p key={s.id} style={{ fontSize: 12 }}><b>[{j + 1}] {s.documentName}</b>: {s.content.slice(0, 200)}...</p>
+                    ))}
+                  </details>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="max-h-[600px] overflow-hidden w-[30%] border-2 rounded-3xl border-gray-300 p-4 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            <h3 className='text-2xl font-bold title'>Notes (via MCP)</h3>
+            <ul className="list-disc pl-2 pt-3">{notes.map((n) => <li className="ml-2 pr-2 py-2 wrap-break-word" key={n.id}>{n.content}</li>)}</ul>
+          </div>
+        </div>
+        
+        <div className="absolute bottom-0 left-0 w-full p-4 border-t border-gray-300 flex items-center gap-2">
+          {/* <input type='file' accept='.pdf,.txt,.md' onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /> */}
+
+        
+        <div className="flex items-center gap-3 pr-3">
+          <label
+            htmlFor="file-upload"
+            className="flex h-12 w-12 cursor-pointer items-center justify-center
+                  rounded-lg border-2 border-dashed border-gray-300
+                  bg-white text-gray-500 transition
+                  hover:border-blue-500 hover:bg-blue-50 hover:text-blue-600"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+          </label>
+
+          <input
+            id="file-upload"
+            type="file"
+            className="hidden"
+            accept='.pdf,.txt,.md' onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
+          />
+        </div>
+
+
+        <input value={input} onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && ask()}
+          placeholder='Ask about your documents...' style={{ width: '80%' }} />
+        <button onClick={ask} disabled={busy}>Send</button>
+        </div>
+      </div>
+
+     
+      </main>
+
+
+    </div>
+  );
 }
-
-export default App
