@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import SideMenu from './components/sidemenu/SideMenu';
+import Notes from './components/notes/Notes';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
 
@@ -74,27 +76,12 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen block m-0 relative">
-
-     
       <main className="flex h-screen w-screen overflow-hidden">
-        {sidebarOpen && (
-          <button
-            type="button"
-            aria-label="Close side navigation"
-            onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 z-30 bg-black/60 md:hidden"
-          />
-        )}
-
-        <aside id="side-menu" aria-label="Side navigation" hidden={!sidebarOpen} className="fixed inset-y-0 left-0 z-40 h-screen w-[min(85vw,300px)] overflow-y-auto border-r border-gray-300 bg-black p-4 md:static md:z-auto md:w-[300px] md:shrink-0">
-          <h2 className="title text-2xl font-bold">Document Chat</h2>
-          {/* <nav className="mt-6 flex flex-col gap-2" aria-label="Main navigation">
-            <a className="rounded px-3 py-2 hover:bg-gray-800" href="#chat">Chat</a>
-            <a className="rounded px-3 py-2 hover:bg-gray-800" href="#notes">Notes</a>
-          </nav> */}
-          <h3 className="mt-6 text-sm font-semibold text-gray-400">Documents</h3>
-          <ul className="list-disc pl-2 pt-3">{docs.map((d) => <li className="ml-2 pr-2 py-2 wrap-break-word" key={d.id}>{d.name} ({d.status})</li>)}</ul>
-        </aside>
+        <SideMenu 
+          sidebarOpen={sidebarOpen}
+          docs={docs}
+          setSidebarOpen={setSidebarOpen}
+        />
 
       <div className="relative min-w-0 flex-1">
         <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 pt-4 pb-32 sm:px-6 md:px-8 lg:flex-row lg:justify-between lg:gap-0 lg:py-8">
@@ -130,10 +117,9 @@ export default function App() {
             ))}
           </div>
 
-          <div id="notes" className="max-h-[40vh] w-full min-w-0 overflow-y-auto rounded-3xl border-2 border-gray-300 p-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] lg:max-h-[600px] lg:w-[35%]">
-            <h3 className='text-2xl font-bold title'>Notes (via MCP)</h3>
-            <ul className="list-disc pl-2 pt-3">{notes.map((n) => <li className="ml-2 pr-2 py-2 wrap-break-word" key={n.id}>{n.content}</li>)}</ul>
-          </div>
+         <Notes
+          notes={notes}
+         />
         </div>
         
         <div className="absolute bottom-0 left-0 flex w-full items-center gap-2 border-t border-gray-300 bg-black p-3 sm:p-4">
