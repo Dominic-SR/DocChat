@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm';
 import {
+  customType,
   pgTable,
   serial,
   text,
@@ -7,6 +9,10 @@ import {
   vector,
   index,
 } from 'drizzle-orm/pg-core';
+
+const tsvector = customType<{ data: string }>({
+  dataType: () => 'tsvector',
+});
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -34,6 +40,9 @@ export const chunks = pgTable(
     content: text('content').notNull(),
     chunkIndex: integer('chunk_index').notNull(),
     embedding: vector('embedding', { dimensions: 768 }),
+    contentTsv: tsvector('content_tsv').generatedAlwaysAs(
+      sql`to_tsvector('english', coalesce(content, ''))`
+    ),
   },
   (table) => [
     index('chunks_embedding_idx').using(
@@ -41,6 +50,7 @@ export const chunks = pgTable(
       table.embedding.op('vector_cosine_ops')
     ),
     index('chunks_user_idx').on(table.userId),
+    index('chunks_content_tsv_idx').using('gin', table.contentTsv),
   ]
 );
 

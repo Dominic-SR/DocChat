@@ -21,11 +21,15 @@ CREATE TABLE chunks (
   user_id INT NOT NULL,
   content TEXT NOT NULL,
   chunk_index INT NOT NULL,
-  embedding vector(768)
+  embedding vector(768),
+  content_tsv tsvector GENERATED ALWAYS AS (
+    to_tsvector('english', coalesce(content, ''))
+  ) STORED
 );
 
 CREATE INDEX chunks_embedding_idx ON chunks USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX chunks_user_idx ON chunks (user_id);
+CREATE INDEX chunks_content_tsv_idx ON chunks USING gin (content_tsv);
 
 CREATE TABLE notes (
   id SERIAL PRIMARY KEY,
