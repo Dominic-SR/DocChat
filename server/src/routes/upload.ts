@@ -2,12 +2,13 @@ import { Router } from 'express';
 import multer from 'multer';
 import { pool } from '../db/client.ts';
 import { ingestQueue } from '../queue/inqest.ts';
+import { getAuthenticatedUserId } from '../services/auth.ts';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 export const uploadRouter = Router();
 
 uploadRouter.post('/', upload.single('file'), async (req, res) => {
-  const userId = (req as any).userId;
+  const userId = getAuthenticatedUserId(req);
   const file = req.file;
   if (!file) return res.status(400).json({ error: 'No file' });
 
@@ -26,7 +27,7 @@ uploadRouter.post('/', upload.single('file'), async (req, res) => {
 uploadRouter.get('/', async (req, res) => {
   const { rows } = await pool.query(
     'SELECT id, name, status, created_at FROM documents WHERE user_id = $1 ORDER BY id DESC',
-    [(req as any).userId],
+    [getAuthenticatedUserId(req)],
   );
   res.json(rows);
 });

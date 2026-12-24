@@ -1,4 +1,4 @@
-import {useState,useEffect} from 'react'
+import { useEffect, useState } from 'react';
 import SideMenu from '../sidemenu/SideMenu';
 import Notes from '../notes/Notes';
 import Input from '../input/Input';
@@ -7,17 +7,38 @@ const API = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
 type Source = { id: number; documentName: string; content: string };
 type Msg = { role: 'user' | 'assistant'; text: string; sources?: Source[]; tools?: string[] };
 
-function Chat() {
+type ChatProps = {
+  userName: string;
+  onLogout: () => Promise<void>;
+  onUnauthenticated: () => void;
+};
+
+function Chat({ userName, onLogout, onUnauthenticated }: ChatProps) {
       const [messages, setMessages] = useState<Msg[]>([]);
       const [input, setInput] = useState('');
       const [docs, setDocs] = useState<any[]>([]);
       const [notes, setNotes] = useState<any[]>([]);
       const [busy, setBusy] = useState(false);
+      const [logoutError, setLogoutError] = useState('');
       const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
 
   const refresh = async () => {
-    setDocs(await (await fetch(API + '/upload')).json());
-    setNotes(await (await fetch(API + '/notes')).json());
+    const docsResponse = await fetch(API + '/upload', { credentials: 'include' });
+    if (docsResponse.status === 401) {
+      onUnauthenticated();
+      return;
+    }
+    if (!docsResponse.ok) throw new Error('Failed to load documents');
+    const docsData = await docsResponse.json();
+
+    const notesResponse = await fetch(API + '/notes', { credentials: 'include' });
+    if (notesResponse.status === 401) {
+      onUnauthenticated();
+      return;
+    }
+    if (!notesResponse.ok) throw new Error('Failed to load notes');
+    setDocs(docsData);
+    setNotes(await notesResponse.json());
   };
   useEffect(() => {
     const breakpoint = window.matchMedia('(min-width: 768px)');
@@ -30,7 +51,16 @@ function Chat() {
   async function upload(file: File) {
     const form = new FormData();
     form.append('file', file);
-    await fetch(API + '/upload', { method: 'POST', body: form });
+    const response = await fetch(API + '/upload', {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    });
+    if (response.status === 401) {
+      onUnauthenticated();
+      return;
+    }
+    if (!response.ok) throw new Error('Document upload failed');
     refresh();
   }
 
@@ -46,9 +76,20 @@ function Chat() {
 
     const res = await fetch(API + '/chat', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question }),
     });
+    if (res.status === 401) {
+      setBusy(false);
+      onUnauthenticated();
+      return;
+    }
+    if (!res.ok) {
+      update((assistant) => ({ ...assistant, text: 'The request could not be completed.' }));
+      setBusy(false);
+      return;
+    }
     if (!res.body) { setBusy(false); return; }
 
     const reader = res.body.getReader();
@@ -74,12 +115,24 @@ function Chat() {
     refresh();
   }
 
+  async function signOut() {
+    setLogoutError('');
+    try {
+      await onLogout();
+    } catch {
+      setLogoutError('Could not sign out. Please try again.');
+    }
+  }
+
   return (
-     <main className="flex h-screen w-screen overflow-hidden">
+     <main className="main-container flex h-screen w-screen overflow-hidden">
         <SideMenu 
           sidebarOpen={sidebarOpen}
           docs={docs}
           setSidebarOpen={setSidebarOpen}
+          userName={userName}
+          onLogout={signOut}
+          logoutError={logoutError}
         />
 
       <div className="relative min-w-0 flex-1">

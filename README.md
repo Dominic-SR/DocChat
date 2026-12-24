@@ -78,6 +78,8 @@ The `init.sql` script runs only when PostgreSQL initializes a **new, empty** dat
 
 For example, open the SQL file in pgAdmin, connect to the DocChat database, and execute it. The migration adds a generated `tsvector` column and its GIN index. It is safe to run more than once.
 
+Existing databases must also apply [`db/migrations/0002_add_user_authentication.sql`](db/migrations/0002_add_user_authentication.sql) before starting the updated server. It adds user profile/password fields and revocable login sessions. The case-insensitive email index requires existing email addresses to be unique after lowercasing; resolve any duplicates before applying it.
+
 ## Run the client and server locally (optional)
 
 You can run PostgreSQL and Redis in Docker, then run the Node apps directly for development.
@@ -90,7 +92,7 @@ Create the root `.env` as described above, then run:
 docker compose up -d postgres redis
 ```
 
-For an existing database, apply the full-text search migration before using chat.
+For an existing database, apply both SQL migrations before using the app.
 
 ### 2. Start the server
 
@@ -102,7 +104,7 @@ PowerShell:
 $env:DATABASE_URL = "postgres://docchat:YOUR_PASSWORD@localhost:5432/docchat"
 $env:REDIS_URL = "redis://localhost:6379"
 $env:GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
-$env:CLIENT_ORIGIN = "http://localhost:5173"
+$env:CLIENT_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 cd server
 npm ci
 npm run dev
@@ -135,8 +137,10 @@ Open <http://localhost:5173>.
 | `REDIS_URL` | No | Redis connection URL; defaults to `redis://localhost:6379` |
 | `GEMINI_CHAT_MODEL` | No | Chat model; defaults to `gemini-2.5-flash` |
 | `GEMINI_EMBED_MODEL` | No | Embedding model; defaults to `gemini-embedding-001` |
-| `CLIENT_ORIGIN` | No | Allowed browser origin; defaults to `http://localhost:5173` |
+| `CLIENT_ORIGIN` | No | One allowed browser origin (backward-compatible setting) |
+| `CLIENT_ORIGINS` | No | Comma-separated allowed browser origins; defaults to localhost and 127.0.0.1 on port 5173 |
 | `VITE_API_URL` | No | Client API URL; defaults to `http://localhost:4000` |
+| `NODE_ENV` | No | Set to `production` behind HTTPS to enable Secure session cookies |
 
 ## Useful commands
 
@@ -180,6 +184,10 @@ docker-compose.yml      Local PostgreSQL, Redis, API, and client services
 ## API overview
 
 - `GET /health` — API health check.
+- `POST /auth/register` — create an account with `{ "name", "email", "password" }`; sets an HTTP-only session cookie.
+- `POST /auth/login` — sign in with `{ "email", "password", "remember" }`; `remember` is optional.
+- `GET /auth/me` — return the signed-in user.
+- `POST /auth/logout` — revoke the current session and clear its cookie.
 - `POST /upload` — upload a file as multipart form data using the `file` field.
 - `GET /upload` — list uploaded documents and their processing status.
 - `POST /chat` — ask a question; returns newline-delimited JSON events while streaming.
@@ -187,7 +195,8 @@ docker-compose.yml      Local PostgreSQL, Redis, API, and client services
 
 ## Notes and limitations
 
-- Authentication is currently a demo stub: every request is assigned user ID `1`. Do not expose this setup as a multi-user production service without implementing real authentication and authorization.
+- Passwords are stored as scrypt hashes. Session tokens are random, stored hashed in PostgreSQL, and sent in HTTP-only, SameSite=Lax cookies. Set `NODE_ENV=production` when serving the API over HTTPS so cookies also use the Secure attribute.
+- Registration and sign-in are rate-limited through Redis. Set `CLIENT_ORIGINS` to the exact browser origins used by your deployment; credentialed API requests do not allow wildcard origins.
 - The chat API allows up to 20 requests per minute per user.
 - Uploaded files are processed asynchronously. PDF files are parsed as PDFs; other uploaded files are decoded as text.
 - PostgreSQL initialization scripts are not rerun when the existing `pgdata` volume is reused. Use the migration files to update an existing database.

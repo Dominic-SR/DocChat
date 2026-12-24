@@ -2,10 +2,8 @@ import React from 'react'
 
 function Input({setInput, input, ask, upload, busy}:{setInput:(input:string)=>void, input:string, ask:()=>void, upload:(file:File)=>void, busy:boolean}) {
   return (
-    <div className="absolute bottom-0 left-0 flex w-full items-center gap-2 border-t border-gray-300 bg-black p-3 sm:p-4">
-          {/* <input type='file' accept='.pdf,.txt,.md' onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /> */}
-
-        
+    <div className="absolute bottom-0 left-0 flex w-full items-center gap-2 border-t border-gray-300 p-3 sm:p-4">
+          
         <div className="flex shrink-0 items-center">
           <label
             htmlFor="file-upload"

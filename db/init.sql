@@ -2,10 +2,22 @@ CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE users (
   id SERIAL PRIMARY KEY,
-  email TEXT UNIQUE NOT NULL
+  email TEXT UNIQUE NOT NULL,
+  display_name TEXT NOT NULL DEFAULT '',
+  password_hash TEXT
 );
 
-INSERT INTO users (email) VALUES ('demo@docchat.dev');
+CREATE UNIQUE INDEX users_email_lower_idx ON users (lower(email));
+
+CREATE TABLE auth_sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX auth_sessions_user_idx ON auth_sessions (user_id);
+CREATE INDEX auth_sessions_expires_idx ON auth_sessions (expires_at);
 
 CREATE TABLE documents (
   id SERIAL PRIMARY KEY,

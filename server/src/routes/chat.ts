@@ -5,12 +5,13 @@ import { retrieve } from '../services/rag.ts';
 import { redis } from '../services/redis.ts';
 import { config } from '../config.ts';
 import { getMcp, geminiToolDeclarations } from '../mcp/mcp-client.ts';
+import { getAuthenticatedUserId } from '../services/auth.ts';
 
 export const chatRouter = Router();
 const body = z.object({ question: z.string().min(1).max(2000) });
 
 chatRouter.post('/', async (req, res) => {
-  const userId = (req as any).userId as number;
+  const userId = getAuthenticatedUserId(req);
 
   // Rate limit: 20 requests per minute per user
   const rlKey = 'rl:' + userId + ':' + Math.floor(Date.now() / 60000);

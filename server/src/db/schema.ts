@@ -8,6 +8,7 @@ import {
   timestamp,
   vector,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 const tsvector = customType<{ data: string }>({
@@ -17,7 +18,27 @@ const tsvector = customType<{ data: string }>({
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   email: text('email').notNull().unique(),
-});
+  displayName: text('display_name').notNull().default(''),
+  passwordHash: text('password_hash'),
+}, (table) => [
+  uniqueIndex('users_email_lower_idx').on(sql`lower(${table.email})`),
+]);
+
+export const authSessions = pgTable(
+  'auth_sessions',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  },
+  (table) => [
+    index('auth_sessions_user_idx').on(table.userId),
+    index('auth_sessions_expires_idx').on(table.expiresAt),
+  ]
+);
 
 export const documents = pgTable('documents', {
   id: serial('id').primaryKey(),
