@@ -4,12 +4,27 @@ DocChat is a document question-answering app. Upload PDF or text-based documents
 
 ## Features
 
+- Register or sign in with an account; sessions are stored in HTTP-only cookies.
 - Upload PDF, TXT, and Markdown files (maximum upload size: 10 MB).
 - Extract and chunk document text, generate embeddings with Gemini, and index the chunks in PostgreSQL with pgvector.
 - Search using both vector similarity and PostgreSQL full-text search.
 - Stream answers and source references to the browser.
 - Save notes through a Gemini tool backed by an MCP notes server.
 - Use Redis for BullMQ ingestion jobs and embedding caching.
+
+## Screenshots
+
+### Login
+
+Open <http://localhost:5173>, choose **Log in**, and enter the email address and password for your account.
+
+![DocChat login screen](docs/login.png)
+
+### Chat
+
+After signing in, upload documents and ask questions from the chat screen.
+
+![DocChat chat screen](docs/chat.png)
 
 ## Prerequisites
 
@@ -50,6 +65,8 @@ The first build may take a few minutes. Compose starts PostgreSQL with pgvector,
 
 - Web app: <http://localhost:5173>
 - API health check: <http://localhost:4000/health>
+
+On first use, select **Sign up** and create an account. To return later, select **Log in** and use your email address and password.
 
 The health endpoint should return:
 
